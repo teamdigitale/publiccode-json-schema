@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-07)
 
 The reference parser is now [libpubliccode](https://github.com/publiccodeyml/libpubliccode)
 v5.5.1, the successor of publiccode-parser-go used by publiccode-crawler, which
