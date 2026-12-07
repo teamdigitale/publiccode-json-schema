@@ -1,7 +1,7 @@
 {
   "name": "publiccode-schema",
-  "version": "0.2.0",
-  "description": "JSON Schema, validator and tools for publiccode.yml files, with the same rules as publiccode-parser-go",
+  "version": "0.3.0",
+  "description": "JSON Schema, validator and tools for publiccode.yml files, with the same rules as libpubliccode (formerly publiccode-parser-go)",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "keywords": [

@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.3.0 (unreleased)
+
+The reference parser is now [libpubliccode](https://github.com/publiccodeyml/libpubliccode)
+v5.5.1, the successor of publiccode-parser-go used by publiccode-crawler, which
+supports publiccode.yml 0.8. The rules follow it.
+
+### Changed
+
+* **`PARSER_LATEST` is 0.8.0** and `isSupportedByParser()` is true for "0.8" and
+  "0.8.0" (`PARSER_VERSIONS` and `ACCEPTED_VERSIONS` are now the same list)
+* The "not the latest version" warning is the parser's: every version other than
+  "0" and 0.8 gets it, 0.7 included, and it says "Parsing this file as v0.8."
+* JPEG (`.jpeg` too), WebP and AVIF are accepted for the logo and the screenshots
+  whatever version the file declares, as the parser does (WebP and AVIF were
+  accepted only in 0.8 and "0" files)
+* `logo`, `monochromeLogo`, `legal.authorsFile` and the screenshots: URL schemes
+  are case-insensitive (`FILE://…` is a file URL) and schemes other than `http` and
+  `https` are errors ("has an unsupported URL scheme 'data'…")
+* The 0.8.0 deprecations are reported with the parser's wording, and
+  `deprecations()` marks them `parser: true`
+* Vocabularies regenerated from libpubliccode v5.5.1 (iPA codes, go-playground
+  validator v10.30.5, x/text v0.42.0); `scripts/vocab` and the oracle use it
+
+### Added
+
+* Warnings, as in the parser: single string `isBasedOn`, `dependsOn.open`,
+  `usedBy`, `description.<lang>.videos`, the `government` scope,
+  `intendedAudience.unsupportedCountries`, and `maintenance.contacts[].phone` not
+  in E.164 format
+
 ## 0.2.0 (2026-11-10)
 
 ### Changed

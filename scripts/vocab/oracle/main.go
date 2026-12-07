@@ -1,5 +1,5 @@
 // Command oracle answers, for each {format, value} read as JSON from stdin,
-// whether publiccode-parser-go accepts the value, using the parser's own
+// whether libpubliccode (formerly publiccode-parser-go) accepts the value, using the parser's own
 // validators. It's the reference the editor's Ajv formats are tested against
 // (publiccode-editor/scripts/parity.ts).
 //
@@ -14,7 +14,7 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/italia/publiccode-parser-go/v5/validators"
+	"github.com/publiccodeyml/libpubliccode/v5/validators"
 )
 
 type stringer string

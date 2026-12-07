@@ -113,27 +113,35 @@ describe("publiccode.yml 0.8", () => {
     expect(r.warnings.map((w) => w.key)).not.toContain("publiccodeYmlVersion");
   });
 
-  test("WebP and AVIF images since 0.8, not before", async () => {
+  test("JPEG, WebP and AVIF images whatever the declared version, like libpubliccode", async () => {
     const ok = await validateVersion({ ...v08, logo: "img/logo.webp" });
     expect(ok.errors).toEqual([]);
     const old07 = await validateVersion({ ...v08, publiccodeYmlVersion: "0.7.0", logo: "img/logo.avif" });
-    expect(old07.errors.map((e) => e.key)).toEqual(["logo"]);
+    expect(old07.errors).toEqual([]);
+    const jpeg = await validateVersion({ ...v08, logo: "img/logo.jpeg" });
+    expect(jpeg.errors).toEqual([]);
+    const bad = await validateVersion({ ...v08, logo: "img/logo.gif" });
+    expect(bad.errors.map((e) => e.key)).toEqual(["logo"]);
   });
 
-  test("the Go parser still stops at 0.7", async () => {
+  test("the Go parser (libpubliccode) supports 0.8 too", async () => {
     const { isSupportedByParser, PARSER_LATEST, LATEST_SUPPORTED: latest } = await import("../src");
     expect(latest).toBe("0.8.0");
-    expect(PARSER_LATEST).toBe("0.7.0");
-    expect(isSupportedByParser("0.8.0")).toBe(false);
+    expect(PARSER_LATEST).toBe("0.8.0");
+    expect(isSupportedByParser("0.8.0")).toBe(true);
+    expect(isSupportedByParser("0.8")).toBe(true);
     expect(isSupportedByParser("0.7")).toBe(true);
+    expect(isSupportedByParser("0.9")).toBe(false);
   });
 });
 
-test("no 'not the latest version' warning for 0.7 and 0.8, the parser's one before", async () => {
+test("no 'not the latest version' warning for 0 and 0.8, the parser's one before", async () => {
   const { validate } = await import("../src/validator");
   const base = { ...parse(old), IT: undefined, organisation: undefined };
   const warn = (v: string) => validate({ ...base, publiccodeYmlVersion: v }).warnings.filter((w) => w.key === "publiccodeYmlVersion");
-  expect(warn("0.7.0")).toEqual([]);
+  expect(warn("0")).toEqual([]);
   expect(warn("0.8")).toEqual([]);
-  expect(warn("0.4")[0]?.description).toBe("v0.4 is not the latest version, use '0'. Parsing this file as v0.7.");
+  expect(warn("0.8.0")).toEqual([]);
+  expect(warn("0.7.0")[0]?.description).toBe("v0.7.0 is not the latest version, use '0'. Parsing this file as v0.8.");
+  expect(warn("0.4")[0]?.description).toBe("v0.4 is not the latest version, use '0'. Parsing this file as v0.8.");
 });

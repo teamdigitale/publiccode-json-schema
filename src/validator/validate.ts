@@ -1,5 +1,6 @@
 // JSON Schema (Ajv) implementation of the publiccode.yml validation done by
-// publiccode-parser-go, returning the same shape as the WASM validator.
+// libpubliccode (formerly publiccode-parser-go), returning the same shape as
+// the editor's WASM validator.
 import Ajv, { type ErrorObject } from "ajv";
 import addFormats from "ajv-formats";
 import { withCountries } from "../lib/schema";
@@ -21,10 +22,10 @@ import {
 import { checks, type Issue } from "./checks";
 import { formats } from "./formats";
 
-// publiccode-parser-go SupportedVersions, plus 0.8 (ACCEPTED_VERSIONS).
+// libpubliccode SupportedVersions (ACCEPTED_VERSIONS).
 export const SUPPORTED_VERSIONS: readonly string[] = ACCEPTED_VERSIONS;
-// The "not the latest version" warning is the parser's, word for word: 0.7 and
-// newer get none (0.7 is what the editor writes and most files declare).
+// The "not the latest version" warning is the parser's, word for word: only
+// "0" and 0.8 files get none.
 const PARSER_LATEST_SHORT = PARSER_LATEST.replace(/\.0$/, "");
 
 export interface Err {
@@ -412,7 +413,7 @@ export interface ValidateOptions {
 
 /**
  * Validates a publiccode.yml (already parsed from YAML) with publiccode-schema-v0 and
- * the same extra checks as publiccode-parser-go, without network access.
+ * the same extra checks as libpubliccode, without network access.
  * Ported from publiccode-editor (src/app/validator/ajv).
  */
 export function validate(input: unknown, options: ValidateOptions = {}): Result {

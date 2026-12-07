@@ -2,7 +2,7 @@
 
 JSON Schema, validator and tools for [publiccode.yml](https://github.com/publiccodeyml/publiccode.yml) files.
 
-- **`publiccode-schema-v0.json`**: validates every 0.x version of the standard with the same rules as [publiccode-parser-go](https://github.com/italia/publiccode-parser-go). Deprecated keys are annotated but accepted.
+- **`publiccode-schema-v0.json`**: validates every 0.x version of the standard with the same rules as [libpubliccode](https://github.com/publiccodeyml/libpubliccode) (formerly publiccode-parser-go), the parser used by publiccode-crawler. Deprecated keys are annotated but accepted.
 - **Validator** (`publiccode-schema/validator`): the schema plus what JSON Schema can't express on its own: custom formats with the parser's semantics (SPDX expressions, BCP 47 tags, iPA codes, `organisation.uri`…), lengths counted in grapheme clusters, deprecation warnings and the parser's extra checks.
 - **Per-version schemas** (0.2.0 → 0.8.0), **form schemas** for editors, **country packages** (`IT`), and helpers to find deprecated keys and **upgrade** a file.
 
@@ -99,7 +99,7 @@ const { data: upgraded, applied, remaining } = upgrade(data, { to: LATEST_SUPPOR
 
 ## How close is it to the parser?
 
-[docs/validation-checklist.md](docs/validation-checklist.md) lists every rule of publiccode-parser-go v0, its level (error or warning), whether the schema or the validator covers it, and what is left to the caller (network and file checks).
+[docs/validation-checklist.md](docs/validation-checklist.md) lists every rule of libpubliccode v0 (v5.5.1), its level (error or warning), whether the schema or the validator covers it, and what is left to the caller (network and file checks).
 
 ## Development
 

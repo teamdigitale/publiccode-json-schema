@@ -1,14 +1,15 @@
-# publiccode-parser-go validation checklist
+# libpubliccode validation checklist
 
-Every rule that [publiccode-parser-go](https://github.com/italia/publiccode-parser-go)
+Every rule that [libpubliccode](https://github.com/publiccodeyml/libpubliccode)
+(formerly [publiccode-parser-go](https://github.com/italia/publiccode-parser-go))
 applies to a `publiccode.yml` **v0.x** file, and how it maps onto this JSON Schema.
 
-- Source: parser `main` at `e122415` (v5.4.3 + 31 commits; the last ones only touch
-  CI, docs, the CLI, the file name in diagnostics and the iPA code list).
-  Note: commit `9fe860c` marks the parser repository as **unmaintained**.
-- The editor (`publiccode-editor/src/wasm/go.mod`) pins **v5.4.3**, not v5.2.1.
-  The *Since* column marks rules that appeared after v5.2.1, so both versions
-  can be compared.
+- Source: libpubliccode **v5.5.1**, the version publiccode-crawler uses. Up to
+  v5.4.3 the parser was `italia/publiccode-parser-go`, now unmaintained (commit
+  `9fe860c`); see [Changes after v5.2.1](#changes-after-v521-relevant-to-validation).
+- The editor's WASM validator (`publiccode-editor/src/wasm/go.mod`) still pins
+  publiccode-parser-go **v5.4.3**. The *Since* column marks rules that appeared
+  after v5.2.1, so the versions can be compared.
 - The editor runs the parser with `DisableNetwork: true` (but external checks
   **enabled**): see [Network and file checks](#network-and-file-checks).
 - v1 (`publiccodeYmlVersion: "1"`, still a skeleton upstream) is out of scope.
@@ -36,7 +37,7 @@ error.
 | Only one YAML document per file | `""` | error | n/a | TS (YAML layer) | |
 | `publiccodeYmlVersion` present (also when the document is empty) | `publiccodeYmlVersion` | error | ✅ required | TS (pre-check, to stop early like the parser) | |
 | `publiccodeYmlVersion` must be a YAML **string** (`0.2` unquoted → "wrong type for this field") | `publiccodeYmlVersion` | error | ✅ `type: string` | TS pre-check | |
-| `publiccodeYmlVersion` in `SupportedVersions` (`0`, `0.2`, `0.2.0`, `0.2.1`, `0.2.2`, `0.3`, `0.3.0`, `0.4`, `0.4.0`, `0.5`, `0.5.0`, `0.7`, `0.7.0`) | `publiccodeYmlVersion` | error | ⚠️ enum lacks `0.7`, `0.7.0` | JSON enum + TS pre-check | `0.7*` in v5.4.0 |
+| `publiccodeYmlVersion` in `SupportedVersions` (`0`, `0.2`, `0.2.0`, `0.2.1`, `0.2.2`, `0.3`, `0.3.0`, `0.4`, `0.4.0`, `0.5`, `0.5.0`, `0.7`, `0.7.0`, `0.8`, `0.8.0`) | `publiccodeYmlVersion` | error | ✅ | JSON enum + TS pre-check | `0.7*` in v5.4.0, `0.8*` in v5.5.0 |
 
 ## 2. Decoding (YAML → Go struct)
 
@@ -123,16 +124,22 @@ error.
 
 | Rule | Key | Level | Network? | Schema @ main | How | Since |
 |---|---|---|---|---|---|---|
-| `publiccodeYmlVersion` is not `0` and not `0.7*`: "vX is not the latest version, use '0'. Parsing this file as v0.7." | `publiccodeYmlVersion` | **warning** | no | n/a | TS | before v5.4.0 the exemption was `0.5*` |
+| `publiccodeYmlVersion` is not `0` and not `0.8*`: "vX is not the latest version, use '0'. Parsing this file as v0.8." | `publiccodeYmlVersion` | **warning** | no | n/a | TS | the exemption was `0.5*` before v5.4.0, `0.7*` before v5.5.0 |
+| `isBasedOn` is a single string (checked on the YAML AST): deprecated, use a one element array | `isBasedOn` | **warning** | no | n/a | TS | v5.5.0 |
 | `monochromeLogo` present: deprecated, use `logo` | `monochromeLogo` | **warning** | no | n/a | TS | |
 | `legal.authorsFile` present: deprecated | `legal.authorsFile` | **warning** | no | n/a | TS | |
 | `legal.repoOwner` present: deprecated, use `organisation.name` | `legal.repoOwner` | **warning** | no | n/a | TS | |
 | `inputTypes` / `outputTypes` present: deprecated | `inputTypes`, `outputTypes` | **warning** | no | n/a | TS | |
 | `description.<lang>.genericName` non-empty: deprecated | `description.<lang>.genericName` | **warning** | no | n/a | TS | |
 | Lowercase (valid) country code: deprecated, use uppercase | `intendedAudience.countries[i]`, `…unsupportedCountries[i]` | **warning** | no | n/a | TS | |
-| `logo`, `monochromeLogo`, `legal.authorsFile`, `screenshots[i]` must not be an absolute path (`/…`) or a `file:` URL | same key | error | no | ❌ | TS (could be a JSON `pattern`, kept in TS for the message) | |
-| Relative `logo` / `monochromeLogo` must end in `.svg`, `.svgz` or `.png` | `logo` | error | no (external checks) | ❌ | TS | |
-| Relative `screenshots[i]` must end in `.jpg` or `.png` | `description.<lang>.screenshots[i]` | error | no (external checks) | ❌ | TS | |
+| `intendedAudience.scope` contains `government`: deprecated | `intendedAudience.scope[i]` | **warning** | no | n/a | TS | v5.5.0 |
+| `intendedAudience.unsupportedCountries` present: deprecated, use `countries` | `intendedAudience.unsupportedCountries` | **warning** | no | n/a | TS | v5.5.0 |
+| `maintenance.contacts[i].phone` not E.164 (go-playground `e164`: `^\+?[1-9]\d{7,14}$`) | `maintenance.contacts[i].phone` | **warning** | no | n/a | TS | v5.5.0 |
+| `dependsOn.open` / `usedBy` present: deprecated | `dependsOn.open`, `usedBy` | **warning** | no | n/a | TS | v5.5.0 |
+| `description.<lang>.videos` non-empty: deprecated | `description.<lang>.videos` | **warning** | no | n/a | TS | v5.5.0 |
+| `logo`, `monochromeLogo`, `legal.authorsFile`, `screenshots[i]` must be a relative path or an HTTP(S) URL: not an absolute path (`/…`), not a `file:` URL, no other scheme (`data:`, `ftp:`…); schemes are case-insensitive | same key | error | no | ❌ | TS (could be a JSON `pattern`, kept in TS for the message) | other schemes and case-insensitivity in v5.5.0 |
+| Relative `logo` / `monochromeLogo` must end in `.svg`, `.svgz`, `.png`, `.jpg`, `.jpeg`, `.webp` or `.avif` | `logo` | error | no (external checks) | ❌ | TS | JPEG, WebP, AVIF in v5.5.0 |
+| Relative `screenshots[i]` must end in `.png`, `.jpg`, `.jpeg`, `.webp` or `.avif` | `description.<lang>.screenshots[i]` | error | no (external checks) | ❌ | TS | `.jpeg`, WebP, AVIF in v5.5.0 |
 | `videos[i]` must match an oEmbed provider scheme | `description.<lang>.videos[i]` | error | no | ❌ | TS (`data/vocab/oembed-schemes.json`) | providers list shrunk in v5.3.0 |
 
 ## Network and file checks
@@ -163,9 +170,9 @@ These can't be done in the browser with JSON Schema anyway; a remote validator
 | `date` | `date` | `YYYY-MM-DD`, real calendar date | ajv-formats |
 | `mime_type` | `is_mime_type` | `^ *([A-Za-z0-9][A-Za-z0-9!#$&^_-]{0,126})/([A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}) *$` | — |
 | `spdx_expression` | `is_spdx_expression` | go-spdx `ValidateLicenses`: active or deprecated IDs (case-insensitive), `+`, `WITH` exceptions, `AND`/`OR`, parentheses, `LicenseRef-`/`DocumentRef-` | `spdx.json` (go-spdx v2.7.0) |
-| `bcp47_strict_language_tag` | `bcp47_strict_language_tag` | RFC 5646 grammar + known language (x/text), extlang prefixes, script, region (ISO 3166 / M.49 subset), registered variants | `bcp47.json` (x/text v0.37.0, validator v10.30.3) |
+| `bcp47_strict_language_tag` | `bcp47_strict_language_tag` | RFC 5646 grammar + known language (x/text), extlang prefixes, script, region (ISO 3166 / M.49 subset), registered variants | `bcp47.json` (x/text v0.42.0, validator v10.30.5) |
 | `iso3166_1_alpha2_lower_or_upper` | same | all-lower or all-upper, assigned ISO 3166-1 alpha-2 code | `countries.json` |
-| `italian_ipa_code` | `is_italian_ipa_code` | case-insensitive membership | `ipa-codes.json` (parser v5.4.3) |
+| `italian_ipa_code` | `is_italian_ipa_code` | case-insensitive membership | `ipa-codes.json` (libpubliccode v5.5.1) |
 | `organisation_uri` | `organisation_uri` | `ParseRequestURI`; URN → `urn_rfc2141` and, for `urn:x-italian-pa:`, a known iPA code; otherwise scheme + host | `ipa-codes.json` |
 | `supports_id` | `supports_id` | `alias:<gdpr\|eidas\|nis2\|cra\|spid\|cie\|anpr\|pagopa\|io>`, or a URN (`urn_rfc2141`), or a URI with scheme + host | — |
 
@@ -189,7 +196,9 @@ count **grapheme clusters** like the parser's `umax`/`umin` (`uniseg`).
 - **Warnings** (never block the editor): the version-not-latest message,
   `monochromeLogo`, `legal.authorsFile`, `legal.repoOwner`, `inputTypes`,
   `outputTypes`, `genericName`, lowercase country codes, lowercase `it`,
-  `IT.conforme`, `IT.riuso.codiceIPA`.
+  `IT.conforme`, `IT.riuso.codiceIPA`, and since v5.5.0 the single string
+  `isBasedOn`, `dependsOn.open`, `usedBy`, `videos`, the `government` scope,
+  `unsupportedCountries` and phone numbers not in E.164 format.
 
 ## Changes after v5.2.1 (relevant to validation)
 
@@ -200,3 +209,4 @@ count **grapheme clusters** like the parser's `umax`/`umin` (`uniseg`).
 | v5.3.1 | case-insensitive `urn:` / `x-italian-pa:` in `organisation_uri`; minimum PNG logo width check removed |
 | v5.4.0 | `publiccodeYmlVersion` `0.7`/`0.7.0`; `supports[*].id` (`supports_id`); the "not latest version" warning now exempts `0.7*` instead of `0.5*` |
 | after v5.4.3 | only the iPA code list (`data/it/ipa_codes.txt`) and the file name in diagnostics |
+| v5.5.0 (libpubliccode) | `publiccodeYmlVersion` `0.8`/`0.8.0`, and the "not latest version" warning exempts `0.8*` instead of `0.7*`; JPEG, WebP and AVIF for the logo and the screenshots; case-insensitive URL schemes, and schemes other than `http`/`https`/`file` rejected for paths; warnings for the 0.8.0 deprecations and for phone numbers not in E.164 format |

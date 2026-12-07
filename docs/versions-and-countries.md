@@ -4,7 +4,7 @@
 
 | File | What it's for |
 |---|---|
-| `data/publiccode-schema/publiccode-schema-v0.json` | Validation. Every 0.x version with the same rules, like publiccode-parser-go; deprecated keys are annotated (`deprecated: true`) but accepted. This is the one the editor's Ajv validator uses. |
+| `data/publiccode-schema/publiccode-schema-v0.json` | Validation. Every 0.x version with the same rules, like libpubliccode (formerly publiccode-parser-go); deprecated keys are annotated (`deprecated: true`) but accepted. This is the one the editor's Ajv validator uses. |
 | `data/publiccode-schema/publiccode-schema-v<X.Y.Z>.json` | Reference for one version (0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.7.0, 0.8.0): only the keys and values that exist in it, its mandatory keys, its deprecations. **Stricter than the parser**: e.g. 0.4.0 rejects `organisation` and requires `categories`. Useful for editors and IDEs, not for deciding if a file is valid. |
 | `data/form-schema/form-schema-v<X.Y.Z>.json` | The fields to show for a version, derived from that schema plus `src/form/ui.ts`. |
 | `data/countries/<id>.json` | Country packages as data (`ita.json`). |
@@ -15,12 +15,23 @@ maps to the schema of the closest older version (`schemaVersionFor()`:
 
 ## 0.8 and the Go parser
 
-The library accepts 0.8 (`LATEST_SUPPORTED` is 0.8.0), with the same v0 rules
-plus what 0.8 allows: WebP and AVIF for the logo and the screenshots, only in
-files that declare 0.8 or "0". publiccode-parser-go, and so the editor's WASM
-validator, still stops at 0.7 (`PARSER_LATEST`, `isSupportedByParser()`): a
-0.8 file is valid here and rejected there. Upgrade to `PARSER_LATEST` when the
-file must also pass the parser.
+0.8 is the latest version (`LATEST_SUPPORTED`, `PARSER_LATEST` and
+`LATEST_KNOWN` are all 0.8.0), and the Go parser supports it since
+libpubliccode v5.5.0, the successor of publiccode-parser-go used by
+publiccode-crawler. Like the parser, the library validates every 0.x file with
+the same v0 rules:
+
+- JPEG, WebP and AVIF are accepted for the logo and the screenshots whatever
+  version the file declares;
+- files older than 0.8 get the "not the latest version" warning ("Parsing this
+  file as v0.8.");
+- the 0.8.0 deprecations (`usedBy`, `videos`, `dependsOn.open`, the
+  `government` scope, `unsupportedCountries`, the single string `isBasedOn`)
+  are warnings, with the parser's wording, and so are phone numbers not in
+  E.164 format.
+
+publiccode-parser-go v5.4, still in the editor's WASM validator, stops at 0.7:
+`isSupportedByParser()` follows libpubliccode, so it says `true` for 0.8.
 
 ## Where the version rules come from
 
@@ -74,8 +85,7 @@ const { data: upgraded, applied, remaining } = upgrade(data, { countries });
 - `deprecations()` reports everything up to 0.8.0 (`upTo` to stop earlier);
   `since` tells the version, `parser` whether the parser warns about it too
   (to avoid showing it twice).
-- `upgrade()` applies the fixes up to `to` (default 0.8.0, `LATEST_SUPPORTED`; it was 0.7.0, the latest the
-  parser accepts) and sets `publiccodeYmlVersion`. It never changes its input.
+- `upgrade()` applies the fixes up to `to` (default 0.8.0, `LATEST_SUPPORTED`) and sets `publiccodeYmlVersion`. It never changes its input.
   Fixes that drop information the standard doesn't call safe to drop
   (`usedBy`, `videos`, the `government` scope, `unsupportedCountries`,
   `dependsOn.open`) need `lossy: true`. What it can't do alone (e.g.

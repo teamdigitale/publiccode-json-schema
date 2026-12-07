@@ -1,10 +1,10 @@
 // Command vocab generates the vocabularies used by the custom JSON Schema
 // formats (see docs/validation-checklist.md) from the same Go libraries that
-// publiccode-parser-go uses, so that the Ajv validator and the Go parser
-// accept exactly the same values.
+// libpubliccode (formerly publiccode-parser-go) uses, so that the Ajv
+// validator and the Go parser accept exactly the same values.
 //
-// The module versions are pinned in go.mod to the ones the editor's WASM
-// validator is built with (publiccode-editor/src/wasm/go.mod).
+// The module versions are pinned in go.mod to the ones publiccode-crawler is
+// built with.
 //
 // Usage (from the repository root):
 //
@@ -25,7 +25,7 @@ import (
 
 	"github.com/github/go-spdx/v2/spdxexp/spdxlicenses"
 	"github.com/go-playground/validator/v10"
-	"github.com/italia/publiccode-parser-go/v5/data"
+	"github.com/publiccodeyml/libpubliccode/v5/data"
 	"golang.org/x/text/language"
 )
 

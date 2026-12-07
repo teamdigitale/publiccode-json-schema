@@ -1,10 +1,9 @@
-// The publiccode-parser-go rules that aren't expressed in the JSON Schema:
-// deprecation warnings and the code checks of validateFieldsV0 (fields.go)
-// that don't need the network, as the editor's WASM runs with
+// The libpubliccode (formerly publiccode-parser-go) rules that aren't
+// expressed in the JSON Schema: deprecation warnings and the code checks of
+// validateFieldsV0 (fields.go) that don't need the network, as with
 // DisableNetwork: true.
 import oembedSchemes from "../../data/vocab/oembed-schemes.json";
 import { goParseRequestURI } from "./goUrl";
-import { isAtLeast, isVersion } from "../lib/versions";
 import { isItalianIpaCode, isIso3166Alpha2LowerOrUpper } from "./formats";
 
 export interface Issue {
@@ -30,7 +29,11 @@ const isObject = (v: unknown): v is Data =>
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : [];
 
-// isRelativePathOrURL in fields.go.
+// RFC 3986 scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ).
+const URL_SCHEME = /^([A-Za-z][A-Za-z0-9+.-]*):/;
+
+// isRelativePathOrURL in fields.go: relative paths and HTTP(S) URLs only.
+// Schemes are case-insensitive (RFC 3986), so "FILE:" is a file URL too.
 function pathError(value: string, key: string): Issue | null {
   if (value.startsWith("/")) {
     return {
@@ -39,14 +42,23 @@ function pathError(value: string, key: string): Issue | null {
         "is an absolute path. Only relative paths or HTTP(s) URLs allowed",
     };
   }
-  if (value.startsWith("file:")) {
+
+  const scheme = URL_SCHEME.exec(value)?.[1].toLowerCase();
+  if (scheme === undefined || scheme === "http" || scheme === "https") {
+    return null;
+  }
+  if (scheme === "file") {
     return {
       key,
       description:
         "is a file:// URL. Only relative paths or HTTP(s) URLs allowed",
     };
   }
-  return null;
+
+  return {
+    key,
+    description: `has an unsupported URL scheme '${scheme}'. Only relative paths or HTTP(s) URLs allowed`,
+  };
 }
 
 // Extension check the parser runs on relative paths (toAbsoluteURL returns
@@ -66,9 +78,14 @@ function extensionError(
   return allowed.includes(ext) ? null : { key, description: message(value) };
 }
 
-// publiccode.yml 0.8.0 allows WebP and AVIF for the logo and the screenshots.
-const MODERN_IMAGES = [".webp", ".avif"];
-let modernImages = false;
+// validLogo and isImageFile in validations.go. The parser accepts the image
+// formats of publiccode.yml 0.8.0 (JPEG, WebP, AVIF) whatever version the
+// file declares.
+const LOGO_EXTENSIONS = [".svg", ".svgz", ".png", ".jpg", ".jpeg", ".webp", ".avif"];
+const SCREENSHOT_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".avif"];
+
+// e164 of go-playground/validator.
+const E164 = /^\+?[1-9]\d{7,14}$/;
 
 function checkLogo(value: unknown, key: string, errors: Issue[]) {
   if (typeof value !== "string" || value === "") return;
@@ -78,7 +95,7 @@ function checkLogo(value: unknown, key: string, errors: Issue[]) {
     extensionError(
       value,
       key,
-      [".svg", ".svgz", ".png", ...(modernImages ? MODERN_IMAGES : [])],
+      LOGO_EXTENSIONS,
       (v) => `invalid file extension for: ${v}`,
     );
   if (err) errors.push(err);
@@ -96,11 +113,17 @@ function lowercaseCountries(list: unknown, key: string, warnings: Issue[]) {
 }
 
 export function checks(data: Data): { errors: Issue[]; warnings: Issue[] } {
-  // "0" is the latest 0.x, so 0.8 too
-  const v = data.publiccodeYmlVersion;
-  modernImages = v === "0" || (typeof v === "string" && isVersion(v) && isAtLeast(v, "0.8.0"));
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
+
+  // parser.go, right after the version warning.
+  if (typeof data.isBasedOn === "string") {
+    warnings.push({
+      key: "isBasedOn",
+      description:
+        "The single string form is DEPRECATED and will be removed in the future. Use a one element array instead",
+    });
+  }
 
   checkLogo(data.logo, "logo", errors);
 
@@ -119,11 +142,41 @@ export function checks(data: Data): { errors: Issue[]; warnings: Issue[] } {
       "intendedAudience.countries",
       warnings,
     );
+    strings(data.intendedAudience.scope).forEach((scope, i) => {
+      if (scope === "government") {
+        warnings.push({
+          key: `intendedAudience.scope[${i}]`,
+          description:
+            "The 'government' scope is DEPRECATED and will be removed in the future. It's safe to drop it",
+        });
+      }
+    });
+    if (Array.isArray(data.intendedAudience.unsupportedCountries)) {
+      warnings.push({
+        key: "intendedAudience.unsupportedCountries",
+        description:
+          "This key is DEPRECATED and will be removed in the future. Use 'intendedAudience.countries' to list the targeted countries instead",
+      });
+    }
     lowercaseCountries(
       data.intendedAudience.unsupportedCountries,
       "intendedAudience.unsupportedCountries",
       warnings,
     );
+  }
+
+  const maintenance = isObject(data.maintenance) ? data.maintenance : {};
+  if (Array.isArray(maintenance.contacts)) {
+    maintenance.contacts.forEach((contact, i) => {
+      const phone = isObject(contact) ? contact.phone : undefined;
+      if (typeof phone === "string" && phone !== "" && !E164.test(phone)) {
+        warnings.push({
+          key: `maintenance.contacts[${i}].phone`,
+          description:
+            "Phone numbers SHOULD use the E.164 format, e.g. '+3923113215112'",
+        });
+      }
+    });
   }
 
   const legal = isObject(data.legal) ? data.legal : {};
@@ -143,6 +196,12 @@ export function checks(data: Data): { errors: Issue[]; warnings: Issue[] } {
 
   if (Array.isArray(data.inputTypes)) {
     warnings.push({ key: "inputTypes", description: DEPRECATED_DROP });
+  }
+  if (isObject(data.dependsOn) && Array.isArray(data.dependsOn.open)) {
+    warnings.push({ key: "dependsOn.open", description: DEPRECATED_DROP });
+  }
+  if (Array.isArray(data.usedBy)) {
+    warnings.push({ key: "usedBy", description: DEPRECATED_DROP });
   }
   if (Array.isArray(data.outputTypes)) {
     warnings.push({ key: "outputTypes", description: DEPRECATED_DROP });
@@ -164,12 +223,19 @@ export function checks(data: Data): { errors: Issue[]; warnings: Issue[] } {
         extensionError(
           s,
           key,
-          [".jpg", ".png", ...(modernImages ? MODERN_IMAGES : [])],
+          SCREENSHOT_EXTENSIONS,
           (v) => `'${v}' is not an image: invalid file extension for: ${v}`,
         );
       if (err) errors.push(err);
     });
 
+    if (Array.isArray(desc.videos) && desc.videos.length > 0) {
+      warnings.push({
+        key: `${prefix}.videos`,
+        description:
+          "This key is DEPRECATED and will be removed in the future. Link videos from the documentation or the website instead",
+      });
+    }
     strings(desc.videos).forEach((v, i) => {
       if (!OEMBED.some((re) => re.test(v))) {
         errors.push({

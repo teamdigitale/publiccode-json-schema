@@ -24,7 +24,8 @@ export interface Deprecation {
 	parser?: boolean;
 	// Only an ISO 3166-1 alpha-2 code for deprecations in a country section.
 	country?: string;
-	// Fixing it drops information the standard doesn't call safe to drop.
+	// Fixing it drops information the standard doesn't call safe to drop (even
+	// where the parser's warning says it is).
 	lossy?: boolean;
 	find(data: Data): Occurrence[];
 	// Mutates `data`; returns false when it needs a manual change.
@@ -133,7 +134,9 @@ export const coreDeprecations: Deprecation[] = [
 	{
 		id: "isBasedOnString",
 		since: "0.8.0",
-		message: "The single string form of this key is DEPRECATED. Use a one element array instead",
+		message:
+			"The single string form is DEPRECATED and will be removed in the future. Use a one element array instead",
+		parser: true,
 		find: (data) =>
 			typeof data.isBasedOn === "string" ? [{ key: "isBasedOn" }] : [],
 		fix(data) {
@@ -144,7 +147,8 @@ export const coreDeprecations: Deprecation[] = [
 	{
 		id: "usedBy",
 		since: "0.8.0",
-		message: deprecatedKey("It will be removed"),
+		message: DROP,
+		parser: true,
 		lossy: true,
 		find: keysAt("usedBy"),
 		fix: dropAll("usedBy"),
@@ -153,8 +157,9 @@ export const coreDeprecations: Deprecation[] = [
 		id: "videos",
 		since: "0.8.0",
 		message: deprecatedKey(
-			"Link videos from the documentation or the website of the software instead",
+			"Link videos from the documentation or the website instead",
 		),
+		parser: true,
 		lossy: true,
 		find: keysAt("description.*.videos"),
 		fix: dropAll("description.*.videos"),
@@ -163,8 +168,9 @@ export const coreDeprecations: Deprecation[] = [
 		id: "unsupportedCountries",
 		since: "0.8.0",
 		message: deprecatedKey(
-			"Use 'intendedAudience.countries' to list the countries the software targets instead",
+			"Use 'intendedAudience.countries' to list the targeted countries instead",
 		),
+		parser: true,
 		lossy: true,
 		find: keysAt("intendedAudience.unsupportedCountries"),
 		fix: dropAll("intendedAudience.unsupportedCountries"),
@@ -172,7 +178,9 @@ export const coreDeprecations: Deprecation[] = [
 	{
 		id: "governmentScope",
 		since: "0.8.0",
-		message: "The 'government' scope is DEPRECATED and will be removed in the future",
+		message:
+			"The 'government' scope is DEPRECATED and will be removed in the future. It's safe to drop it",
+		parser: true,
 		lossy: true,
 		find(data) {
 			const scope = get(data, "intendedAudience.scope");
@@ -196,9 +204,8 @@ export const coreDeprecations: Deprecation[] = [
 	{
 		id: "dependsOnOpen",
 		since: "0.8.0",
-		message: deprecatedKey(
-			"Open source runtime dependencies are already declared in the SBOM or in the package manager manifests",
-		),
+		message: DROP,
+		parser: true,
 		lossy: true,
 		find: keysAt("dependsOn.open"),
 		fix: dropAll("dependsOn.open"),

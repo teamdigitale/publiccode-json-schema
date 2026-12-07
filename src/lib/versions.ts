@@ -1,11 +1,12 @@
 import { parserVersions, versions } from "./vocab";
 
-// Values publiccode-parser-go accepts for publiccodeYmlVersion. It validates all
-// of them with the same (v0) rules; "0" means "the latest 0.x".
+// Values libpubliccode (formerly publiccode-parser-go) accepts for
+// publiccodeYmlVersion. It validates all of them with the same (v0) rules;
+// "0" means "the latest 0.x".
 export const PARSER_VERSIONS: readonly string[] = parserVersions;
 
-// Values this library accepts: the parser's plus 0.8, which the parser doesn't
-// support yet. Same v0 rules, plus what 0.8 allows (WebP and AVIF images).
+// Values this library accepts: the same as the parser's (it supports 0.8
+// since libpubliccode v5.5.0).
 export const ACCEPTED_VERSIONS: readonly string[] = versions;
 
 // Versions of the standard whose rules differ, one generated schema each
@@ -23,9 +24,10 @@ export type SchemaVersion = (typeof SCHEMA_VERSIONS)[number];
 
 // The latest version this library validates and upgrades to.
 export const LATEST_SUPPORTED: SchemaVersion = "0.8.0";
-// The latest version publiccode-parser-go (and the editor's WASM validator)
-// accepts: a file upgraded past it is valid here, rejected there.
-export const PARSER_LATEST: SchemaVersion = "0.7.0";
+// The latest version libpubliccode accepts: older 0.x files get its "not the
+// latest version" warning. publiccode-parser-go v5.4 (still in the editor's
+// WASM validator) stopped at 0.7.0.
+export const PARSER_LATEST: SchemaVersion = "0.8.0";
 // The latest version of the standard.
 export const LATEST_KNOWN: SchemaVersion = "0.8.0";
 

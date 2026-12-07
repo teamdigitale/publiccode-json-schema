@@ -48,3 +48,59 @@ describe("validate", () => {
     expect(validate(doc).warnings.map((w) => w.key)).toContain("publiccodeYmlVersion");
   });
 });
+
+// Rules added by libpubliccode v5.5 (publiccode.yml 0.8).
+describe("libpubliccode rules", () => {
+  const errorsOf = (patch: Record<string, unknown>) =>
+    validate({ ...parse(valid), ...patch }).errors;
+  const warningKeys = (patch: Record<string, unknown>) =>
+    validate({ ...parse(valid), ...patch }).warnings.map((w) => w.key);
+
+  test("URL schemes are case-insensitive and only http(s) is allowed", () => {
+    expect(errorsOf({ logo: "FILE:///etc/logo.png" })).toEqual([
+      expect.objectContaining({ key: "logo", description: "is a file:// URL. Only relative paths or HTTP(s) URLs allowed" }),
+    ]);
+    expect(errorsOf({ logo: "File:logo.png" }).map((e) => e.key)).toEqual(["logo"]);
+    expect(errorsOf({ logo: "data:image/png;base64,AAAA" })).toEqual([
+      expect.objectContaining({
+        key: "logo",
+        description: "has an unsupported URL scheme 'data'. Only relative paths or HTTP(s) URLs allowed",
+      }),
+    ]);
+    expect(errorsOf({ logo: "ftp://example.org/logo.png" })[0]?.description).toContain("'ftp'");
+    expect(errorsOf({ logo: "HTTPS://example.org/logo.png" })).toEqual([]);
+    expect(errorsOf({ logo: "img/logo.png" })).toEqual([]);
+  });
+
+  test("JPEG screenshots are images", () => {
+    const doc = parse(valid);
+    doc.description.it.screenshots = ["img/a.jpeg", "img/b.webp", "img/c.avif"];
+    expect(validate(doc).errors).toEqual([]);
+    doc.description.it.screenshots = ["img/a.gif"];
+    expect(validate(doc).errors.map((e) => e.key)).toEqual(["description.it.screenshots[0]"]);
+  });
+
+  test("0.8 deprecations are warnings", () => {
+    expect(warningKeys({ isBasedOn: "https://github.com/italia/a.git" })).toContain("isBasedOn");
+    expect(warningKeys({ isBasedOn: ["https://github.com/italia/a.git"] })).not.toContain("isBasedOn");
+    expect(warningKeys({ usedBy: ["Comune di Roma"] })).toContain("usedBy");
+    expect(warningKeys({ dependsOn: { open: [{ name: "PostgreSQL" }] } })).toContain("dependsOn.open");
+    expect(warningKeys({ intendedAudience: { scope: ["culture", "government"] } })).toEqual(["intendedAudience.scope[1]"]);
+    expect(warningKeys({ intendedAudience: { unsupportedCountries: ["us"] } })).toEqual([
+      "intendedAudience.unsupportedCountries",
+      "intendedAudience.unsupportedCountries[0]",
+    ]);
+
+    const doc = parse(valid);
+    doc.description.it.videos = ["https://www.youtube.com/watch?v=RaHmGbBOP84"];
+    expect(validate(doc).warnings.map((w) => w.key)).toEqual(["description.it.videos"]);
+  });
+
+  test("phone numbers should be E.164", () => {
+    const contacts = (phone: string) => ({
+      maintenance: { type: "internal", contacts: [{ name: "Mario Rossi", phone }] },
+    });
+    expect(warningKeys(contacts("+390612345678"))).toEqual([]);
+    expect(warningKeys(contacts("06 1234 5678"))).toEqual(["maintenance.contacts[0].phone"]);
+  });
+});
