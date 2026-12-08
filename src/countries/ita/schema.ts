@@ -74,7 +74,9 @@ export const schema: JSONSchema = {
 			properties: {
 				codiceIPA: {
 					type: "string",
-					format: "italian_ipa_code",
+					// omitempty in the parser: an empty string isn't checked.
+					if: { minLength: 1 },
+					then: { format: "italian_ipa_code" },
 					description:
 						"This key represents the administration code inside the Public Administration index (codice IPA).",
 				},

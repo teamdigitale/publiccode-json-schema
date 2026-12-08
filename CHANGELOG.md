@@ -2,7 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
-## 0.3.0 (2026-12-07)
+## 0.3.1 (2026-12-08)
+
+The first published 0.3 release: 0.3.0 was tagged but not published, because
+the npm token had expired. The release workflow now uses npm trusted publishing
+(OIDC) instead of a token.
 
 The reference parser is now [libpubliccode](https://github.com/publiccodeyml/libpubliccode)
 v5.5.1, the successor of publiccode-parser-go used by publiccode-crawler, which
@@ -31,6 +35,12 @@ supports publiccode.yml 0.8. The rules follow it.
   `usedBy`, `description.<lang>.videos`, the `government` scope,
   `intendedAudience.unsupportedCountries`, and `maintenance.contacts[].phone` not
   in E.164 format
+
+### Fixed
+
+* An empty `IT.riuso.codiceIPA` (`codiceIPA: ""`) is not checked, like in the
+  parser (`omitempty`): it was an "invalid iPA code" error. Found comparing
+  publiccode-crawler with the TypeScript crawler on the catalogue's repositories
 
 ## 0.2.0 (2026-11-10)
 

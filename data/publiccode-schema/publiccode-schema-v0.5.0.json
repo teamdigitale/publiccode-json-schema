@@ -523,7 +523,12 @@
           "properties": {
             "codiceIPA": {
               "type": "string",
-              "format": "italian_ipa_code",
+              "if": {
+                "minLength": 1
+              },
+              "then": {
+                "format": "italian_ipa_code"
+              },
               "description": "This key represents the administration code inside the Public Administration index (codice IPA).\n\nDeprecated since 0.5.0: Use 'organisation.uri' and set it to 'urn:x-italian-pa:<codiceIPA>' instead.",
               "deprecated": true
             }

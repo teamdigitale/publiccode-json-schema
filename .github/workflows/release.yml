@@ -3,9 +3,9 @@
 #   1. update "version" in package.json and CHANGELOG.md, commit
 #   2. git tag v0.1.0 && git push origin v0.1.0
 #
-# Authentication: npm trusted publishing (OIDC, configured on npmjs.com for this
-# repository and workflow) or, as a fallback, an NPM_TOKEN secret in the
-# NPM_TOKEN environment.
+# Authentication: npm trusted publishing (OIDC), configured on npmjs.com for
+# teamdigitale/publiccode-json-schema, workflow release.yml, environment
+# NPM_TOKEN: no token. It needs npm 11.5.1 or later; provenance is automatic.
 name: Release
 
 on:
@@ -19,7 +19,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    # The NPM_TOKEN secret lives in the GitHub environment of the same name.
+    # The environment named in the trusted publisher on npmjs.com.
     environment: NPM_TOKEN
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
           fi
 
       - run: bun install --frozen-lockfile
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - run: npm install -g npm@latest && npm --version
       # prepublishOnly runs typecheck, tests and build.
       - run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

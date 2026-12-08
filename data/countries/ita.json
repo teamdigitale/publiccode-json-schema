@@ -72,7 +72,12 @@
             "properties": {
               "codiceIPA": {
                 "type": "string",
-                "format": "italian_ipa_code",
+                "if": {
+                  "minLength": 1
+                },
+                "then": {
+                  "format": "italian_ipa_code"
+                },
                 "description": "This key represents the administration code inside the Public Administration index (codice IPA)."
               }
             }

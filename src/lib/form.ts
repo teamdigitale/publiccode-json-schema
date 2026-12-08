@@ -212,9 +212,16 @@ export function buildFormSchema(
 		};
 		if (own.requiredWhen) field.requiredWhen = own.requiredWhen;
 
+		// `if: { minLength: 1 }, then: {…}`: rules for a non-empty value only (the
+		// parser's omitempty, e.g. IT.riuso.codiceIPA). A form shows them all the same.
+		const whenSet =
+			isObject(resolved.if) && resolved.if.minLength === 1 && isObject(resolved.then)
+				? resolved.then
+				: {};
 		const constraints: Record<string, unknown> = {};
 		for (const k of CONSTRAINTS) {
-			if (resolved[k] !== undefined) constraints[k] = resolved[k];
+			const value = resolved[k] ?? (whenSet as JSONSchema)[k];
+			if (value !== undefined) constraints[k] = value;
 			if (items?.[k] !== undefined) constraints[`items.${k}`] = items[k];
 		}
 		if (Object.keys(constraints).length > 0) field.constraints = constraints;

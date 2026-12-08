@@ -96,6 +96,12 @@ describe("libpubliccode rules", () => {
     expect(validate(doc).warnings.map((w) => w.key)).toEqual(["description.it.videos"]);
   });
 
+  test("an empty IT.riuso.codiceIPA isn't checked (omitempty), an unknown one is an error", () => {
+    const it = (codiceIPA: string) => ({ IT: { countryExtensionVersion: "1.0", riuso: { codiceIPA } } });
+    expect(errorsOf(it(""))).toEqual([]);
+    expect(errorsOf(it("not_a_code")).map((e) => e.key)).toEqual(["IT.riuso.codiceIPA"]);
+  });
+
   test("phone numbers should be E.164", () => {
     const contacts = (phone: string) => ({
       maintenance: { type: "internal", contacts: [{ name: "Mario Rossi", phone }] },
